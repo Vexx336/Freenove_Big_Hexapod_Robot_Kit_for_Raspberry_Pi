@@ -1,31 +1,59 @@
 # -*-coding: utf-8 -*-
 import time
 from parameter import ParameterManager
-from rpi_ledpixel import Freenove_RPI_WS281X
-from spi_ledpixel import Freenove_SPI_LedPixel
+
+try:
+    # Orange Pi / WS2812-over-SPI backend (spidev). Optional: a board without
+    # SPI enabled must not crash the server.
+    from spi_ledpixel import Freenove_SPI_LedPixel
+except Exception:  # ImportError if spidev/numpy missing
+    Freenove_SPI_LedPixel = None
+
+try:
+    # Raspberry-Pi-only backend (rpi_ws281x / BCM PWM). Absent on the OPi and
+    # only reachable for PCB v1.0 + Pi < 5, so a missing module must not crash
+    # the server - is_support_led_function simply stays False.
+    from rpi_ledpixel import Freenove_RPI_WS281X
+except Exception:  # ImportError or a runtime failure inside the vendored lib
+    Freenove_RPI_WS281X = None
 
 class Led:
     def __init__(self):
-        """Initialize the Led class and set up LED strip based on PCB and Raspberry Pi versions."""
+        """Initialize the Led class and set up LED strip based on PCB and board version."""
         # Initialize the ParameterManager instance
         self.param = ParameterManager()
         # Get the PCB version from the parameter file
         self.pcb_version = self.param.get_pcb_version()
-        # Get the Raspberry Pi version from the parameter file
+        # Board generation (1 = non-Pi-5 / Orange Pi, 2 = Raspberry Pi 5)
         self.pi_version = self.param.get_raspberry_pi_version()
+        # Fail-safe: defined before any branch so callers never hit AttributeError
+        self.is_support_led_function = False
 
-        # Set up the LED strip based on PCB and Raspberry Pi versions
+        # Set up the LED strip based on PCB and board versions.
+        # On the Orange Pi 4 Pro the WS2812 strip is driven over SPI MOSI
+        # (spi_ledpixel / spidev); the rpi_ws281x path is Pi-only.
         if self.pcb_version == 1 and self.pi_version == 1:
-            self.strip = Freenove_RPI_WS281X(7, 255, 'RGB')
-            self.is_support_led_function = True
+            if Freenove_RPI_WS281X is None:
+                print("rpi_ledpixel backend unavailable (not a Raspberry Pi); "
+                      "LED function disabled for PCB v1.0.")
+            else:
+                self.strip = Freenove_RPI_WS281X(7, 255, 'RGB')
+                self.is_support_led_function = True
 
         elif self.pcb_version == 2 and (self.pi_version == 1 or self.pi_version == 2):
-            self.strip = Freenove_SPI_LedPixel(7, 255, 'GRB')
-            self.is_support_led_function = True
+            if Freenove_SPI_LedPixel is None:
+                print("spi_ledpixel backend unavailable (spidev missing?); LED function disabled.")
+            else:
+                self.strip = Freenove_SPI_LedPixel(7, 255, 'GRB')
+                self.is_support_led_function = True
 
         elif self.pcb_version == 1 and self.pi_version == 2:
             # Print an error message and disable LED function if unsupported combination
             print("PCB Version 1.0 is not supported on Raspberry PI 5.")
+            self.is_support_led_function = False
+
+        else:
+            print("Unsupported PCB/board combination; LED function disabled.")
             self.is_support_led_function = False
 
         self.led_mode = '1'

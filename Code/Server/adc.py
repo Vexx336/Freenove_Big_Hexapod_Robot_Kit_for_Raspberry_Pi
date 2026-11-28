@@ -1,12 +1,21 @@
-import smbus  # Import the smbus module for I2C communication
-import time  # Import the time module for sleep functionality
+import os
+import sys
+import time
+
+# --- opiport path bootstrap (hal/ sits next to server/) ---------------------
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import get_i2c_bus
 
 class ADC:
     def __init__(self):
         """Initialize the ADC class."""
         self.ADS7830_COMMAND = 0x84                                           # Set the command byte for ADS7830
         self.adc_voltage_coefficient = 3                                      # Set the ADC voltage coefficient based on the PCB version
-        self.i2c_bus = smbus.SMBus(1)                                         # Initialize the I2C bus
+        self.i2c_bus = get_i2c_bus(1)                                         # I2C bus resolved via hal (params/ROBOT_I2C_BUS/autodetect)
         self.I2C_ADDRESS = 0x48                                               # Set the I2C address for the ADC
 
     def scan_i2c_bus(self) -> list:
@@ -21,6 +30,7 @@ class ADC:
             except OSError:
                 pass
         return iic_addr                                                       # Return the list of found I2C addresses
+
     def _read_stable_byte(self) -> int:
         """Read a stable byte from the ADC."""
         while True:
@@ -41,20 +51,23 @@ class ADC:
         """Read the battery voltage using ADS7830."""
         battery1 = self.read_channel_voltage(0)                                   # Read the battery voltage from channel 0
         battery2 = self.read_channel_voltage(4)                                   # Read the battery voltage from channel 4
-        return battery1,battery2
+        return battery1, battery2
 
     def close_i2c(self) -> None:
         """Close the I2C bus."""
-        self.i2c_bus.close()                                                  # Close the I2C bus
+        try:
+            self.i2c_bus.close()
+        except Exception:
+            pass
 
 if __name__ == '__main__':
-    print("start .. \n")                                                      # Print a message indicating the start of the program
-    adc = ADC()                                                               # Create an instance of the ADC class
+    print("start .. \n")
+    adc = ADC()
     try:
         while True:
             power = adc.read_battery_voltage()
-            print ("The battery voltage is "+str(power)+'\n')
-            time.sleep(1)                                                     # Wait for 1 second
-    except KeyboardInterrupt:                                                 # If the program is interrupted by the user
+            print("The battery voltage is " + str(power) + '\n')
+            time.sleep(1)
+    except KeyboardInterrupt:
         print("\nEnd of program")
-        adc.close_i2c()                                                       # Close the I2C bus when the program is interrupted
+        adc.close_i2c()

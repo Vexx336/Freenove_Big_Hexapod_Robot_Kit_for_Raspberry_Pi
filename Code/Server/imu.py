@@ -1,9 +1,56 @@
 #coding:utf-8
+import os
+import sys
 import time
 import math
-import os
+
+# --- opiport path bootstrap (hal/ sits next to server/) ---------------------
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import get_bus_number
 from kalman import Kalman_filter
-from mpu6050 import mpu6050
+
+
+def _sim_enabled():
+    return os.environ.get('ROBOT_SIM', '').strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+class _SimMPU6050(object):
+    """Stand-in for the `mpu6050` python package when it is absent or
+    ROBOT_SIM=1, so the stack imports and runs with no I2C hardware."""
+    ACCEL_RANGE_2G = 0x00
+    GYRO_RANGE_250DEG = 0x00
+
+    def __init__(self, address=0x68, bus=1):
+        self.address = address
+        self.bus = bus
+        self._accel_range = self.ACCEL_RANGE_2G
+        self._gyro_range = self.GYRO_RANGE_250DEG
+        print("[imu] simulated MPU6050 (address=0x%02X bus=%s)" % (address, bus))
+
+    def set_accel_range(self, value):
+        self._accel_range = value
+
+    def set_gyro_range(self, value):
+        self._gyro_range = value
+
+    def get_accel_data(self):
+        return {'x': 0.0, 'y': 0.0, 'z': 9.8}
+
+    def get_gyro_data(self):
+        return {'x': 0.0, 'y': 0.0, 'z': 0.0}
+
+
+try:
+    from mpu6050 import mpu6050
+except Exception:  # package not installed
+    mpu6050 = _SimMPU6050
+
+if _sim_enabled():
+    mpu6050 = _SimMPU6050
 
 class IMU:
     def __init__(self):
@@ -23,7 +70,9 @@ class IMU:
         self.roll_angle = 0
         self.yaw_angle = 0
     
-        self.sensor = mpu6050(address=0x68, bus=1) 
+        # Bus number routed through hal (ROBOT_I2C_BUS / params.json I2c_Bus / autodetect)
+        self.i2c_bus_number = get_bus_number(1)
+        self.sensor = mpu6050(address=0x68, bus=self.i2c_bus_number)
         self.sensor.set_accel_range(mpu6050.ACCEL_RANGE_2G)   
         self.sensor.set_gyro_range(mpu6050.GYRO_RANGE_250DEG)  
     
@@ -129,7 +178,7 @@ class IMU:
 
     def handle_exception(self, exception):
         print(exception)
-        os.system("i2cdetect -y 1")
+        os.system("i2cdetect -y %d" % self.i2c_bus_number)
         raise exception
 
 if __name__ == '__main__':

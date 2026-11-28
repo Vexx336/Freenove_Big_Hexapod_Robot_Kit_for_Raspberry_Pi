@@ -34,11 +34,21 @@ class Servo:
             self.pwm_40.set_pwm(channel, 0, int(duty_cycle))
 
     def relax(self):
-        """Relax all servos by setting their PWM values to 4096."""
+        """Relax all servos: clear the channel so no pulse is emitted.
+
+        The vendor code wrote set_pwm(ch, 4096, 4096), which is WRONG and does the
+        opposite of relaxing: set_pwm masks to 12 bits, so on=4096 -> OFF_H byte
+        0x10 sets the PCA9685 FULL-ON bit (MODE2/OFF_H bit 4). That drives the
+        channel to 100% duty, i.e. it *energizes* the servo against one rail and
+        holds it there. Verified 2026-11-27 against pca9685.py set_pwm().
+
+        Correct off state is on=0, off=4096 (off >= 4096 sets the FULL-OFF bit),
+        which leaves the output low and the servo unpowered/limp.
+        """
         for i in range(8):
-            self.pwm_41.set_pwm(i + 8, 4096, 4096)
-            self.pwm_40.set_pwm(i, 4096, 4096)
-            self.pwm_40.set_pwm(i + 8, 4096, 4096)
+            self.pwm_41.set_pwm(i + 8, 0, 4096)
+            self.pwm_40.set_pwm(i, 0, 4096)
+            self.pwm_40.set_pwm(i + 8, 0, 4096)
 
 
 # Main program logic follows:

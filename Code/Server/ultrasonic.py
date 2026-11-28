@@ -1,16 +1,25 @@
-from gpiozero import DistanceSensor, PWMSoftwareFallback, DistanceSensorNoEcho
-import warnings
+import os
+import sys
 import time
 
+# --- opiport path bootstrap (hal/ sits next to server/) ---------------------
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import make_distance_sensor, gpio_map
+
 class Ultrasonic:
-    def __init__(self, trigger_pin: int = 27, echo_pin: int = 22, max_distance: float = 3.0):
-        # Initialize the Ultrasonic class and set up the distance sensor.
-        warnings.filterwarnings("ignore", category = DistanceSensorNoEcho)
-        warnings.filterwarnings("ignore", category = PWMSoftwareFallback)  # Ignore PWM software fallback warnings
-        self.trigger_pin = trigger_pin  # Set the trigger pin number
-        self.echo_pin = echo_pin        # Set the echo pin number
-        self.max_distance = max_distance  # Set the maximum distance
-        self.sensor = DistanceSensor(echo=self.echo_pin, trigger=self.trigger_pin, max_distance=self.max_distance)  # Initialize the distance sensor
+    def __init__(self, trigger_pin: int = None, echo_pin: int = None, max_distance: float = 3.0):
+        # Trigger/echo default to the GpioMap entries (params.json over OPi
+        # defaults) instead of BCM 27/22; both can still be overridden.
+        pins = gpio_map()
+        self.trigger_pin = trigger_pin if trigger_pin is not None else pins['sonic_trig']
+        self.echo_pin = echo_pin if echo_pin is not None else pins['sonic_echo']
+        self.max_distance = max_distance
+        # HC-SR04 via libgpiod; .distance is in metres (stock sensor contract).
+        self.sensor = make_distance_sensor(self.trigger_pin, self.echo_pin, self.max_distance)
 
     def __enter__(self):
         return self
@@ -26,24 +35,25 @@ class Ultrasonic:
         float: The distance measurement in centimeters, rounded to one decimal place.
         """
         try:
-            distance = self.sensor.distance * 100  # Get the distance in centimeters
-            return round(float(distance), 1)  # Return the distance rounded to one decimal place
+            distance = self.sensor.distance
+            if distance is None:
+                return None
+            return round(float(distance * 100), 1)
         except RuntimeWarning as e:
             print(f"Warning: {e}")
             return None
 
     def close(self):
         # Close the distance sensor.
-        self.sensor.close()  # Close the sensor to release resources
+        self.sensor.close()
 
 if __name__ == '__main__':
-    # Initialize the Ultrasonic instance with default pin numbers and max distance
     with Ultrasonic() as ultrasonic:
         try:
             while True:
-                distance = ultrasonic.get_distance()  # Get the distance measurement in centimeters
+                distance = ultrasonic.get_distance()
                 if distance is not None:
-                    print(f"Ultrasonic distance: {distance}cm")  # Print the distance measurement
-                time.sleep(0.5)  # Wait for 0.5 seconds
-        except KeyboardInterrupt:  # Handle keyboard interrupt (Ctrl+C)
-            print("\nEnd of program")  # Print an end message
+                    print(f"Ultrasonic distance: {distance}cm")
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            print("\nEnd of program")

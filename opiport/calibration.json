@@ -1,0 +1,413 @@
+{
+  "_comment": "Hexapod standing calibration captured 2026-11-27 by hand, verified by Doc visually with all six feet planted and body clear of the desk. Channels are the real PCA9685 channels used by control.py. Do NOT assume near/far symmetry: horns were clamped at different spline teeth during reassembly.",
+  "_source": "measured from PCA9685 registers after manual per-joint adjustment",
+  "_pack": "4x Molicel/Sony VTC6 18650, 2S2P, 7.38-7.43 V",
+  "pose_standing": {
+    "_comment": "VERIFIED FINAL STAND 2026-11-27 15:21. Body ~1 inch clear, level, all six feet planted. Use this one.",
+    "leg1": {
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13,
+      "yaw_deg": 89.9,
+      "lift_deg": 126.8,
+      "knee_deg": 115.8
+    },
+    "leg2": {
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10,
+      "yaw_deg": 89.9,
+      "lift_deg": 138.7,
+      "knee_deg": 115.8
+    },
+    "leg3": {
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31,
+      "yaw_deg": 89.9,
+      "lift_deg": 121.6,
+      "knee_deg": 115.8
+    },
+    "leg6": {
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18,
+      "yaw_deg": 89.9,
+      "lift_deg": 51.7,
+      "knee_deg": 63.5
+    },
+    "leg5": {
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21,
+      "yaw_deg": 89.9,
+      "lift_deg": 60.9,
+      "knee_deg": 63.5
+    },
+    "leg4": {
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27,
+      "yaw_deg": 89.9,
+      "lift_deg": 51.7,
+      "knee_deg": 63.5
+    }
+  },
+  "pose_planted_on_desk": {
+    "leg1": {
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13,
+      "yaw_deg": 89.9,
+      "lift_deg": 141.8,
+      "knee_deg": 115.8
+    },
+    "leg2": {
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10,
+      "yaw_deg": 89.9,
+      "lift_deg": 153.6,
+      "knee_deg": 115.8
+    },
+    "leg3": {
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31,
+      "yaw_deg": 89.9,
+      "lift_deg": 137.8,
+      "knee_deg": 115.8
+    },
+    "leg6": {
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18,
+      "yaw_deg": 89.9,
+      "lift_deg": 39.8,
+      "knee_deg": 63.5
+    },
+    "leg5": {
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21,
+      "yaw_deg": 89.9,
+      "lift_deg": 48.6,
+      "knee_deg": 63.5
+    },
+    "leg4": {
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27,
+      "yaw_deg": 89.9,
+      "lift_deg": 39.8,
+      "knee_deg": 63.5
+    }
+  },
+  "pose_body_raised": {
+    "leg1": {
+      "lift_deg": 136.9,
+      "knee_deg": 115.8
+    },
+    "leg2": {
+      "lift_deg": 148.8,
+      "knee_deg": 115.8
+    },
+    "leg3": {
+      "lift_deg": 132.5,
+      "knee_deg": 115.8
+    },
+    "leg6": {
+      "lift_deg": 44.6,
+      "knee_deg": 63.5
+    },
+    "leg5": {
+      "lift_deg": 53.9,
+      "knee_deg": 63.5
+    },
+    "leg4": {
+      "lift_deg": 44.6,
+      "knee_deg": 63.5
+    }
+  },
+  "head": {
+    "pan_ch": 0,
+    "tilt_ch": 1,
+    "pan_deg": 90,
+    "tilt_deg": 90,
+    "_note": "pan software range is clamped 50-180 by CMD_HEAD in server.py"
+  },
+  "convention": {
+    "near_side": [
+      "leg1",
+      "leg2",
+      "leg3"
+    ],
+    "far_side": [
+      "leg4",
+      "leg5",
+      "leg6"
+    ],
+    "extend_foot_down": "near: lift angle DECREASES. far: lift angle INCREASES."
+  },
+  "_measured_spread": "near lift 132.5-148.8 (16 deg spread), far 44.6-53.9 (9 deg spread) - normal reassembly offset",
+  "pose_resting": {
+    "leg1": {
+      "yaw_deg": 89.9,
+      "lift_deg": 141.8,
+      "knee_deg": 115.8,
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13
+    },
+    "leg2": {
+      "yaw_deg": 89.9,
+      "lift_deg": 145.7,
+      "knee_deg": 115.8,
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10
+    },
+    "leg3": {
+      "yaw_deg": 89.9,
+      "lift_deg": 137.8,
+      "knee_deg": 115.8,
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31
+    },
+    "leg6": {
+      "yaw_deg": 89.9,
+      "lift_deg": 39.8,
+      "knee_deg": 63.5,
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18
+    },
+    "leg5": {
+      "yaw_deg": 89.9,
+      "lift_deg": 48.6,
+      "knee_deg": 63.5,
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21
+    },
+    "leg4": {
+      "yaw_deg": 89.9,
+      "lift_deg": 39.8,
+      "knee_deg": 63.5,
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27
+    },
+    "_comment": "belly flat, all six feet down, hand-tuned 2026-11-27",
+    "_captured": "2026-11-27 20:41:29"
+  },
+  "pose_install_reference": {
+    "leg1": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 9.9,
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13
+    },
+    "leg2": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 9.9,
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10
+    },
+    "leg3": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 9.9,
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31
+    },
+    "leg6": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 169.9,
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18
+    },
+    "leg5": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 169.9,
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21
+    },
+    "leg4": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 169.9,
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27
+    },
+    "_comment": "vendor servo.py __main__ pose - knees 10/170, yaw+lift 90. Confirmed by Doc as pretty close to hand-leveled.",
+    "_captured": "2026-11-27 21:04:12"
+  },
+  "pose_all_planted": {
+    "leg1": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 9.9,
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13
+    },
+    "leg2": {
+      "yaw_deg": 89.9,
+      "lift_deg": 89.9,
+      "knee_deg": 9.9,
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10
+    },
+    "leg3": {
+      "yaw_deg": 89.9,
+      "lift_deg": 83.8,
+      "knee_deg": 9.9,
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31
+    },
+    "leg6": {
+      "yaw_deg": 89.9,
+      "lift_deg": 99.6,
+      "knee_deg": 165.9,
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18
+    },
+    "leg5": {
+      "yaw_deg": 92.5,
+      "lift_deg": 98.7,
+      "knee_deg": 163.7,
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21
+    },
+    "leg4": {
+      "yaw_deg": 92.5,
+      "lift_deg": 98.7,
+      "knee_deg": 165.9,
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27
+    },
+    "_comment": "all six tips touching desk, hand-calibrated from vendor install pose. legs3-6 adjusted; left side knees 163.7-165.9 lift 98.7-99.6; right side stock 10/89.9 except leg3 lift 83.8. Confirmed PERFECT by Doc.",
+    "_captured": "2026-11-27 21:15:46"
+  },
+  "pose_spread_tall": {
+    "leg1": {
+      "yaw_deg": 89.9,
+      "lift_deg": 77.6,
+      "knee_deg": 9.9,
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13
+    },
+    "leg2": {
+      "yaw_deg": 89.9,
+      "lift_deg": 77.6,
+      "knee_deg": 9.9,
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10
+    },
+    "leg3": {
+      "yaw_deg": 89.9,
+      "lift_deg": 71.9,
+      "knee_deg": 9.9,
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31
+    },
+    "leg6": {
+      "yaw_deg": 89.9,
+      "lift_deg": 111.9,
+      "knee_deg": 165.9,
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18
+    },
+    "leg5": {
+      "yaw_deg": 92.5,
+      "lift_deg": 110.6,
+      "knee_deg": 163.7,
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21
+    },
+    "leg4": {
+      "yaw_deg": 92.5,
+      "lift_deg": 110.6,
+      "knee_deg": 165.9,
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27
+    },
+    "_comment": "lift pressed near -12 far +12 from pose_all_planted. body slightly taller but stance very splayed. Doc: a bit taller, very spread out.",
+    "_captured": "2026-11-27 21:20:03"
+  },
+  "pose_standing_v2": {
+    "leg1": {
+      "yaw_deg": 89.9,
+      "lift_deg": 125.9,
+      "knee_deg": 124.6,
+      "yaw": 15,
+      "lift": 14,
+      "knee": 13
+    },
+    "leg2": {
+      "yaw_deg": 89.9,
+      "lift_deg": 125.9,
+      "knee_deg": 124.6,
+      "yaw": 12,
+      "lift": 11,
+      "knee": 10
+    },
+    "leg3": {
+      "yaw_deg": 89.9,
+      "lift_deg": 119.8,
+      "knee_deg": 124.6,
+      "yaw": 9,
+      "lift": 8,
+      "knee": 31
+    },
+    "leg6": {
+      "yaw_deg": 89.9,
+      "lift_deg": 63.5,
+      "knee_deg": 50.8,
+      "yaw": 16,
+      "lift": 17,
+      "knee": 18
+    },
+    "leg5": {
+      "yaw_deg": 91.7,
+      "lift_deg": 62.7,
+      "knee_deg": 48.6,
+      "yaw": 19,
+      "lift": 20,
+      "knee": 21
+    },
+    "leg4": {
+      "yaw_deg": 91.7,
+      "lift_deg": 62.7,
+      "knee_deg": 50.8,
+      "yaw": 22,
+      "lift": 23,
+      "knee": 27
+    },
+    "_comment": "STANDING. femur-up+knee-down arch, feet under body. lift near 125.9 far 62.7-63.5, knee near 124.6 far 48.6-50.8. Confirmed standing by Doc 16:29.",
+    "_captured": "2026-11-27 21:29:27"
+  }
+}

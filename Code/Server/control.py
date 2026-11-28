@@ -1,15 +1,67 @@
 # -*- coding: utf-8 -*-
+import os
+import sys
+import json
 import time
 import math
 import copy
 import threading
 import numpy as np
-from gpiozero import OutputDevice
+
+# --- opiport path bootstrap -------------------------------------------------
+# `hal/` sits next to `server/` in the project root. Make it importable both
+# when running from `server/` (python3 main.py) and when the tree is installed
+# to /opt/hexapod (deploy/install.sh also exports PYTHONPATH).
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import make_gpio_out
 
 from pid import Incremental_PID
 from command import COMMAND as cmd
 from imu import IMU
 from servo import Servo
+
+
+# --- board GPIO map ---------------------------------------------------------
+def default_params_path():
+    """params.json in the cwd (stock behaviour) or next to this module."""
+    if os.path.exists('params.json'):
+        return 'params.json'
+    return os.path.join(_SERVER_DIR, 'params.json')
+
+
+def default_gpio_map():
+    """OPi 4 Pro (Allwinner A733) defaults.
+
+    NOTE: placeholder line numbers - see PORT_PLAN.md TODO(verify-on-hardware).
+    """
+    return {
+        'buzzer': 7,
+        'servo_power_gate': 4,
+        'sonic_trig': 27,
+        'sonic_echo': 22,
+        'led_data': 10,
+    }
+
+
+def load_gpio_map(params_file=None):
+    """Resolve GpioMap: params.json GpioMap values override the OPi defaults."""
+    gpio_map = dict(default_gpio_map())
+    path = params_file or os.environ.get('ROBOT_PARAMS') or default_params_path()
+    try:
+        with open(path) as fh:
+            params = json.load(fh)
+        user_map = params.get('GpioMap') or {}
+        if isinstance(user_map, dict):
+            for key, value in user_map.items():
+                if key in gpio_map and value is not None:
+                    gpio_map[key] = value
+    except Exception:
+        pass
+    return gpio_map
 
 class Control:
     def __init__(self):
@@ -18,7 +70,9 @@ class Control:
         self.movement_flag = 0x01
         self.relaxation_flag = False
         self.pid_controller = Incremental_PID(0.500, 0.00, 0.0025)
-        self.servo_power_disable = OutputDevice(4)
+        # Servo power gate. NOTE: on() *disables* servo power (stock semantics).
+        self.gpio_map = load_gpio_map()
+        self.servo_power_disable = make_gpio_out(self.gpio_map['servo_power_gate'])
         self.servo_power_disable.off()
         self.status_flag = 0x00
         self.timeout = 0
@@ -35,14 +89,26 @@ class Control:
         self.condition_thread = threading.Thread(target=self.condition_monitor)
         self.Thread_conditiona = threading.Condition()
 
+    def _data_path(self, filename):
+        """Resolve a data file next to this module (cwd-independent)."""
+        if os.path.isabs(filename):
+            return filename
+        candidate = os.path.join(_SERVER_DIR, filename + '.txt')
+        if os.path.exists(candidate) or not os.path.exists(filename + '.txt'):
+            return candidate
+        return filename + '.txt'
+
     def read_from_txt(self, filename):
-        with open(filename + ".txt", "r") as file:
-            lines = file.readlines()
-            data = [list(map(int, line.strip().split("\t"))) for line in lines]
-        return data
+        try:
+            with open(self._data_path(filename), "r") as file:
+                lines = file.readlines()
+            return [list(map(int, line.strip().split("\t"))) for line in lines if line.strip()]
+        except (OSError, ValueError) as error:
+            print("Could not read %s.txt (%s); using built-in defaults" % (filename, error))
+            return [[140, 0, 0] for _ in range(6)]
 
     def save_to_txt(self, data, filename):
-        with open(filename + '.txt', 'w') as file:
+        with open(self._data_path(filename), 'w') as file:
             for row in data:
                 file.write('\t'.join(map(str, row)) + '\n')
 

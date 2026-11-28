@@ -1,28 +1,35 @@
+import os
+import sys
 import time
-from gpiozero import OutputDevice
+
+# --- opiport path bootstrap (hal/ sits next to server/) ---------------------
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import make_gpio_out, gpio_map
 
 class Buzzer:
     def __init__(self):
         """Initialize the Buzzer class."""
-        self.PIN = 17                            # Set the GPIO pin for the buzzer
-        self.buzzer_pin = OutputDevice(self.PIN) # Initialize the buzzer pin
+        # Pin comes from GpioMap (params.json over OPi defaults), not BCM 17.
+        self.PIN = gpio_map()['buzzer']
+        self.buzzer_pin = make_gpio_out(self.PIN)
 
     def set_state(self, state: bool) -> None:
         """Set the state of the buzzer."""
-        self.buzzer_pin.on() if state else self.buzzer_pin.off() # Turn on or off the buzzer based on the state
+        self.buzzer_pin.on() if state else self.buzzer_pin.off()
 
     def close(self) -> None:
         """Close the buzzer pin."""
-        self.buzzer_pin.close()           # Close the buzzer pin to release the GPIO resource
+        self.buzzer_pin.close()
 
 if __name__ == '__main__':
     try:
-        buzzer = Buzzer()                 # Create an instance of the Buzzer class
-        buzzer.set_state(True)            # Turn on the buzzer
-        time.sleep(3)                     # Wait for 3 second
-        buzzer.set_state(False)           # Turn off the buzzer
+        buzzer = Buzzer()
+        buzzer.set_state(True)
+        time.sleep(3)
+        buzzer.set_state(False)
     finally:
-        buzzer.close()                    # Ensure the buzzer pin is closed when the program is interrupted
-
-
-
+        buzzer.close()

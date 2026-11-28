@@ -1,0 +1,19 @@
+{
+    "Pcb_Version": 2,
+    "Pi_Version": 1,
+    "I2c_Bus": 1,
+    "GpioMap": {
+        "buzzer": 7,
+        "servo_power_gate": 4,
+        "sonic_trig": 27,
+        "sonic_echo": 22,
+        "led_data": 10
+    },
+    "Camera": {
+        "device": "/dev/video0",
+        "preview_size": [640, 480],
+        "stream_size": [400, 300],
+        "hflip": false,
+        "vflip": false
+    }
+}

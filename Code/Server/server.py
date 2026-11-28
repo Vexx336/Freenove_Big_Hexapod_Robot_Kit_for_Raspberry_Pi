@@ -1,11 +1,22 @@
 # -*- coding: utf-8 -*-
 import io
+import os
 import time
 import fcntl
 import socket
 import struct
+import sys
 from threading import Condition
 import threading
+
+# --- opiport path bootstrap (see control.py) --------------------------------
+# `hal/` sits next to `server/`; make it importable whether the tree is run
+# from a checkout or installed to /opt/hexapod.
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
 from led import Led
 from servo import Servo
 from Thread import stop_thread
@@ -16,6 +27,60 @@ from ultrasonic import Ultrasonic
 from command import COMMAND as cmd
 from camera import Camera  
 
+
+def _interface_ip(interface):
+    """IPv4 address bound to `interface`, or None.
+
+    SIOCGIFADDR returns 16 bytes: struct sockaddr (2 byte family + 14 bytes addr).
+    The address starts at offset 20 in the full 40-byte result of the ioctl.
+    """
+    if isinstance(interface, str):
+        interface = interface.encode('utf-8')
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        return socket.inet_ntoa(fcntl.ioctl(sock.fileno(), 0x8915,
+                                            struct.pack('256s', interface[:15]))[20:24])
+    finally:
+        sock.close()
+
+
+def detect_primary_interface():
+    """Pick the primary non-loopback interface name.
+
+    Prefers the interface carrying the default route, then the stock names
+    (wlan0, eth0, end0), then the first usable non-lo interface.
+    `ROBOT_IFACE` overrides discovery.
+    """
+    env = os.environ.get('ROBOT_IFACE')
+    if env:
+        return env
+
+    # 1. default route (no external command needed)
+    try:
+        with open('/proc/net/route') as fh:
+            next(fh)
+            for line in fh:
+                fields = line.split()
+                if len(fields) >= 4 and fields[1] == '00000000' and fields[3] == '0003':
+                    return fields[0]
+    except Exception:
+        pass
+
+    # 2. well-known names
+    try:
+        known = set(os.listdir('/sys/class/net'))
+    except Exception:
+        known = set()
+    for name in ('wlan0', 'eth0', 'end0', 'enp0s3', 'wlan1', 'eth1'):
+        if name in known:
+            return name
+
+    # 3. first non-lo interface
+    for name in sorted(known):
+        if name != 'lo':
+            return name
+    return 'wlan0'
+
 class StreamingOutput(io.BufferedIOBase):
     def __init__(self):
         self.frame = None
@@ -25,6 +90,26 @@ class StreamingOutput(io.BufferedIOBase):
         with self.condition:
             self.frame = buf
             self.condition.notify_all()
+
+def parse_command_frame(received_data):
+    """Split one TCP read into command argument lists (wire protocol identical).
+
+    Mirrors the stock framing exactly: commands are '\n'-separated, a trailing
+    fragment without its '\n' is discarded, and each command is '#'-separated.
+    Empty commands are dropped. Kept pure so tests/smoke_test.py can exercise
+    parsing without sockets.
+    """
+    command_array = received_data.split('\n')
+    if command_array[-1] != "":
+        command_array = command_array[:-1]
+    parsed = []
+    for single_command in command_array:
+        command_parts = single_command.split("#")
+        if command_parts is None or command_parts[0] == '':
+            continue
+        parsed.append(command_parts)
+    return parsed
+
 
 class Server:
     def __init__(self):
@@ -42,13 +127,30 @@ class Server:
         self.ultrasonic_thread = None  
         self.control_system.condition_thread.start()
 
-    def get_interface_ip(self):
-        # Get the IP address of the wlan0 interface
-        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        return socket.inet_ntoa(fcntl.ioctl(sock.fileno(),
-                                            0x8915,
-                                            struct.pack('256s', b'wlan0'[:15])
-                                            )[20:24])
+    def get_interface_ip(self, interface=None):
+        """Return the IPv4 address to bind on (autodetected interface).
+
+        Order: explicit `interface` arg -> ROBOT_IFACE -> primary interface
+        (wlan0/eth0/end0/...) -> 0.0.0.0 so the server still starts headless.
+        """
+        candidates = []
+        if interface:
+            candidates.append(interface)
+        candidates.append(detect_primary_interface())
+        for name in ('wlan0', 'eth0', 'end0', 'wlan1', 'eth1'):
+            if name not in candidates:
+                candidates.append(name)
+        for name in candidates:
+            try:
+                ip = _interface_ip(name)
+            except OSError:
+                continue
+            if ip and not ip.startswith('127.'):
+                self.interface = name
+                return ip
+        self.interface = '0.0.0.0'
+        print('No usable interface address found; binding to 0.0.0.0')
+        return '0.0.0.0'
 
     def start_server(self):
         # Start the video and command servers
@@ -61,7 +163,8 @@ class Server:
         self.command_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
         self.command_socket.bind((host_ip, 5002))
         self.command_socket.listen(1)
-        print('Server address: ' + host_ip)
+        print('Server address: ' + host_ip + ' (interface ' +
+              getattr(self, 'interface', 'unknown') + ', video :8002, command :5002)')
 
     def stop_server(self):
         # Stop the video and command servers
@@ -134,15 +237,10 @@ class Server:
                 self.reset_server()
                 break
             else:
-                command_array = received_data.split('\n')
+                command_array = parse_command_frame(received_data)
                 print(command_array)
-                if command_array[-1] != "":
-                    command_array = command_array[:-1]  
-            for single_command in command_array:
-                command_parts = single_command.split("#")
-                if command_parts == None or command_parts[0] == '':
-                    continue
-                elif cmd.CMD_BUZZER in command_parts:
+            for command_parts in command_array:
+                if cmd.CMD_BUZZER in command_parts:
                     self.buzzer_controller.set_state(command_parts[1] == "1")
                 elif cmd.CMD_POWER in command_parts:
                     try:

@@ -1,11 +1,21 @@
 #!/usr/bin/python
 
+import os
+import sys
 import time
 import math
-import smbus
+
+# --- opiport path bootstrap (hal/ sits next to server/) ---------------------
+_SERVER_DIR = os.path.dirname(os.path.abspath(__file__))
+_ROOT_DIR = os.path.dirname(_SERVER_DIR)
+if _ROOT_DIR not in sys.path:
+    sys.path.insert(0, _ROOT_DIR)
+
+from hal import get_i2c_bus
 
 # ============================================================================
-# Raspi PCA9685 16-Channel PWM Servo Driver
+# PCA9685 16-Channel PWM Servo Driver - Orange Pi 4 Pro port
+# (bus handle now comes from hal.i2c instead of a hardcoded smbus.SMBus(1))
 # ============================================================================
 
 class PCA9685:
@@ -25,20 +35,20 @@ class PCA9685:
     __ALLLED_OFF_H       = 0xFD
 
     def __init__(self, address: int = 0x40, debug: bool = False):
-        self.bus = smbus.SMBus(1)
+        self.bus = get_i2c_bus(1)
         self.address = address
         self.debug = debug
         self.write(self.__MODE1, 0x00)
-    
+
     def write(self, reg: int, value: int) -> None:
         """Writes an 8-bit value to the specified register/address."""
         self.bus.write_byte_data(self.address, reg, value)
-      
+
     def read(self, reg: int) -> int:
         """Read an unsigned byte from the I2C device."""
         result = self.bus.read_byte_data(self.address, reg)
         return result
-    
+
     def set_pwm_freq(self, freq: float) -> None:
         """Sets the PWM frequency."""
         prescaleval = 25000000.0    # 25MHz
@@ -62,6 +72,7 @@ class PCA9685:
         self.write(self.__LED0_ON_H + 4 * channel, on >> 8)
         self.write(self.__LED0_OFF_L + 4 * channel, off & 0xFF)
         self.write(self.__LED0_OFF_H + 4 * channel, off >> 8)
+
     def set_motor_pwm(self, channel: int, duty: int) -> None:
         """Sets the PWM duty cycle for a motor."""
         self.set_pwm(channel, 0, duty)
@@ -73,10 +84,11 @@ class PCA9685:
 
     def close(self) -> None:
         """Close the I2C bus."""
-        self.bus.close()
+        try:
+            self.bus.close()
+        except Exception:
+            pass
 
 
 if __name__=='__main__':
     pass
-    
-      

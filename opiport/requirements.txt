@@ -1,0 +1,15 @@
+# opiport runtime dependencies - Orange Pi 4 Pro (Allwinner A733, Debian)
+#
+# System packages that are best installed via apt are listed in
+# deploy/install.sh; this file is the pip-side list (deploy/install.sh installs
+# it). Keep entries unpinned-ish so Debian/Armbian images keep working.
+#
+# Already-apt-available on Debian/Armbian (install.sh prefers apt for these):
+#   python3-numpy  python3-smbus  python3-libgpiod  python3-spidev  python3-opencv
+
+numpy>=1.24                 # gait / posture matrix maths (control.py)
+smbus2>=0.4.2               # preferred I2C backend for hal/i2c.py
+spidev>=3.5                 # WS2812 over SPI (serv/led -> spi_ledpixel.py)
+gpiod>=2.0                  # libgpiod python bindings for hal/gpio.py
+mpu6050-raspberrypi>=1.1    # provides the `mpu6050` module used by imu.py
+opencv-python-headless>=4.5 # hal/camera.py V4L2 backend (cv2.VideoCapture), headless
