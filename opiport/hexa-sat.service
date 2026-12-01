@@ -1,0 +1,36 @@
+[Unit]
+Description=Hexapod voice satellite (Gridstream push-to-talk client)
+Documentation=file:/opt/hexapod/hexa_sat.py
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/hexapod/hexa_sat.py --loop
+WorkingDirectory=/opt/hexapod
+
+# It is a battery-powered robot on flaky WiFi: always come back.
+Restart=always
+RestartSec=5
+
+# Do not let audio or the socket take the board down.
+MemoryMax=200M
+
+# Audio + SPI (LEDs) + the pose scripts all live in /opt/hexapod.
+PrivateDevices=no
+ProtectSystem=strict
+ReadWritePaths=/opt/hexapod /tmp /run
+ProtectHome=yes
+NoNewPrivileges=no
+
+PrivateTmp=no
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hexa-sat
+
+[Install]
+WantedBy=multi-user.target
